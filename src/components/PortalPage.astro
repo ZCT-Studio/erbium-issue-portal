@@ -1,0 +1,1751 @@
+---
+import '../styles/global.css';
+import { getCommitHash, getBuildTimeIso, formatLocalizedDateTime } from '../lib/buildInfo';
+
+interface Props {
+  lang: 'zh' | 'en';
+}
+
+const { lang } = Astro.props;
+const isEn = lang === 'en';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const apiBase = import.meta.env.PUBLIC_API_BASE || 'http://127.0.0.1:8787';
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
+
+const commitHash = getCommitHash();
+const buildTimeIso = getBuildTimeIso();
+const buildTimeText = formatLocalizedDateTime(buildTimeIso, isEn ? 'en' : 'zh-CN');
+
+const homeUrl = isEn ? 'https://er.zct-studio.cn/en-us/' : 'https://er.zct-studio.cn/zh-cn/';
+const wikiUrl = isEn ? 'https://wiki.er.zct-studio.cn/en-us/' : 'https://wiki.er.zct-studio.cn/zh-cn/';
+const issuesUrl = 'https://github.com/ZCT-Studio/erbium/issues';
+const zhHref = `${base}/zh-cn/`;
+const enHref = `${base}/en-us/`;
+
+const t = isEn
+  ? {
+      title: 'Erbium Issue Portal · Submit & Track Issues',
+      description: 'Submit bug reports, feature requests, and track GitHub Issue progress for Erbium without a GitHub account.',
+      navSubmit: 'Submit Issue',
+      navTrack: 'Track Progress',
+      navWiki: 'Wiki Docs',
+      heroPrefix: 'Erbium ',
+      heroAccent: 'Issue Portal',
+      heroDesc:
+        'Submit bug reports, compatibility feedback, and feature requests step by step without a GitHub account, or track live progress by username or Issue number.',
+      ws1: 'Type',
+      ws2: 'Info & Title',
+      ws3: 'Details & Files',
+      ws4: 'Confirm & Submit',
+      step1Title: 'Step 1 · Choose Issue Type',
+      step1Sub: 'Loaded live from .github/ISSUE_TEMPLATE/ in ZCT-Studio/erbium. Switching back keeps your draft unless you pick a different type.',
+      loadingTemplates: 'Loading repository templates…',
+      step2Title: 'Step 2 · Your Info & Title',
+      usernameLabel: 'Display Username',
+      usernameDesc: 'Shown publicly in the issue and used for replies.',
+      usernamePlaceholder: 'e.g. Steve',
+      emailLabel: 'Email / QQ Email',
+      emailDesc: 'Stored privately in audit log only. Permanently bound to this username.',
+      emailPlaceholder: 'e.g. 123456789@qq.com',
+      titleLabel: 'Short Title',
+      titleDesc: 'Prefix from the template will be added automatically.',
+      titlePlaceholder: 'Concise summary of your issue',
+      step3Title: 'Step 3 · Details & Attachments',
+      step3Sub: 'Fields follow the official repository template.',
+      attachTitle: 'Screenshots & Large Files (optional)',
+      attachDesc: 'Drag & drop, select files, or press Ctrl+V anywhere in this step to paste a screenshot (up to 50 MB each, max 8 files).',
+      attachBtn: 'Select Files',
+      step4Title: 'Step 4 · Confirm & Submit',
+      step4Sub: 'Review your generated Markdown, confirm the community rules, and submit.',
+      conduct1: 'I confirm this report is truthful and does not contain spam, harassment, or abusive content.',
+      conduct2: 'I have removed passwords, tokens, and private server addresses from any logs or screenshots.',
+      previewBtn: 'Toggle Preview',
+      copyMdBtn: 'Copy Markdown',
+      prevBtn: '← Previous',
+      nextBtn: 'Next Step →',
+      submitBtn: 'Submit to GitHub',
+      lookupTitle: 'Lookup Issue Progress',
+      lookupSub: 'Enter your username to list and pick your submitted Issues, or enter an Issue number directly.',
+      lookupPlaceholder: 'e.g. 42',
+      lookupBtn: 'Search',
+      historyTitle: 'Recent Submissions on This Browser',
+      historyEmpty: 'No submissions recorded on this device yet.',
+      themeAuto: 'System',
+      themeDark: 'Erbium Dark',
+      themeLight: 'Er₂O₃ Light',
+      noTurnstileWarn: 'Turnstile site key is not configured (local dev mode).',
+      privacyNote: 'Privacy: your username is shown publicly inside the issue body; your email is strictly stored in a private Cloudflare D1 audit log and never posted to GitHub.',
+      footerCopyright: 'Erbium Issue Portal · ZCT-Studio · All rights reserved',
+      poweredByPrefix: 'Powered by ',
+      poweredBySuffix: '',
+    }
+  : {
+      title: 'Erbium Issue 门户 · 免登录提交与进度查询',
+      description: '无需 GitHub 账号即可提交 Erbium 的 Bug 反馈、兼容性报告与功能建议，并通过用户名或编号实时查询处理进度。',
+      navSubmit: '提交反馈',
+      navTrack: '进度查询',
+      navWiki: 'Wiki 文档',
+      heroPrefix: 'Erbium ',
+      heroAccent: 'Issue 门户',
+      heroDesc:
+        '无需 GitHub 账号，按步骤引导提交 Bug、兼容性反馈与功能建议，或通过用户名 / 编号实时查询进度与补充回复。',
+      ws1: '选择类型',
+      ws2: '身份与标题',
+      ws3: '详情与附件',
+      ws4: '确认提交',
+      step1Title: '第 1 步 · 选择反馈类型',
+      step1Sub: '自动读取自 ZCT-Studio/erbium 仓库的 .github/ISSUE_TEMPLATE/。回退查看而不切换类型时，已填内容会自动保留。',
+      loadingTemplates: '正在读取仓库模板…',
+      step2Title: '第 2 步 · 填写身份与标题',
+      usernameLabel: '显示用户名',
+      usernameDesc: '公开显示在 Issue 中，也用于后续回复。',
+      usernamePlaceholder: '例如：Steve',
+      emailLabel: '邮箱 / QQ 邮箱',
+      emailDesc: '仅私密写入审计日志，不公开；提交后与该用户名永久绑定不可更换。',
+      emailPlaceholder: '例如：123456789@qq.com',
+      titleLabel: '简短标题',
+      titleDesc: '提交时会自动拼接模板规定的标题前缀。',
+      titlePlaceholder: '简明扼要描述问题',
+      step3Title: '第 3 步 · 填写详情与附件',
+      step3Sub: '以下字段严格遵循原仓库模板定义。',
+      attachTitle: '截图与大文件附件（可选）',
+      attachDesc: '支持拖拽、选择文件，或在此步骤内直接按 Ctrl+V 粘贴截图（单文件最大 50 MB，最多 8 个）。',
+      attachBtn: '选择文件',
+      step4Title: '第 4 步 · 确认并提交',
+      step4Sub: '请预览最终内容、勾选确认遵守社区规范后提交。',
+      conduct1: '我确认本次提交内容真实有效，不含滥用、灌水、骚扰或恶意攻击信息。',
+      conduct2: '我已检查并移除日志或截图中的密码、Token、私密服务器地址等敏感信息。',
+      previewBtn: '切换预览',
+      copyMdBtn: '复制 Markdown',
+      prevBtn: '← 上一步',
+      nextBtn: '下一步 →',
+      submitBtn: '提交到 GitHub',
+      lookupTitle: '查询 Issue 处理进度',
+      lookupSub: '输入提交时填写的用户名列出并选择你的 Issue，也可以直接输入 Issue 编号查询。',
+      lookupPlaceholder: '例如：42',
+      lookupBtn: '查询',
+      historyTitle: '本机最近提交记录',
+      historyEmpty: '本机暂无提交记录。',
+      themeAuto: '跟随系统',
+      themeDark: 'Erbium 深色',
+      themeLight: 'Er₂O₃ 浅色',
+      noTurnstileWarn: '当前未配置 Turnstile Site Key（本地开发模式）。',
+      privacyNote: '隐私说明：用户名将公开显示在 Issue 正文中；邮箱仅私密记录于后端 Cloudflare D1 审计日志，绝不会公开展示在 GitHub 上。',
+      footerCopyright: 'Erbium Issue 门户 · ZCT-Studio · 保留所有权利',
+      poweredByPrefix: '使用 ',
+      poweredBySuffix: ' 驱动',
+    };
+---
+
+<!DOCTYPE html>
+<html lang={isEn ? 'en' : 'zh-CN'} data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description} />
+    <link rel="icon" type="image/png" href={`${base}/proprietary/erbium-logo.png`} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    {turnstileSiteKey && <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+    <script is:inline>
+      (() => {
+        const stored = localStorage.getItem('starlight-theme');
+        const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+        const resolved = stored === 'light' || stored === 'dark' ? stored : prefersLight ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', resolved);
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-wrap" translate="no">
+          <a href={homeUrl} class="brand">
+            <img class="brand-icon" src={`${base}/proprietary/erbium-logo.png`} alt="Erbium" width="28" height="28" />
+            <span>Erbium</span>
+          </a>
+          <a
+            href={issuesUrl}
+            target="_blank"
+            rel="noreferrer"
+            class="brand-issue-link"
+            title={isEn ? 'Open ZCT-Studio/erbium Issues on GitHub' : '前往 GitHub 查看 Erbium Issues'}
+          >
+            Issue
+          </a>
+          <a
+            href={`https://github.com/ZCT-Studio/erbium-issue-portal/commit/${commitHash}`}
+            target="_blank"
+            rel="noreferrer"
+            class="commit-hash"
+            title={`Commit #${commitHash}`}
+          >
+            #{commitHash}
+          </a>
+        </div>
+
+        <nav class="nav-links" aria-label={isEn ? 'Primary navigation' : '主导航'}>
+          <a href="#submit" class="active" data-top-nav="submit">{t.navSubmit}</a>
+          <a href="#track" data-top-nav="track">{t.navTrack}</a>
+        </nav>
+
+        <div class="header-controls">
+          <a href={wikiUrl} class="icon-link" aria-label={t.navWiki} title={t.navWiki}>
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+              <line x1="10" y1="9" x2="8" y2="9"></line>
+            </svg>
+          </a>
+          <a
+            href="https://github.com/ZCT-Studio/erbium"
+            target="_blank"
+            rel="noreferrer"
+            class="icon-link"
+            aria-label="GitHub"
+            title="GitHub"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 0.5C5.37 0.5 0 5.87 0 12.5C0 17.8 3.44 22.3 8.21 23.89C8.81 24 9.03 23.63 9.03 23.31C9.03 23.02 9.02 22.07 9.01 21.05C5.67 21.78 4.97 19.63 4.97 19.63C4.42 18.25 3.63 17.88 3.63 17.88C2.55 17.14 3.71 17.15 3.71 17.15C4.91 17.24 5.55 18.39 5.55 18.39C6.62 20.22 8.35 19.69 9.06 19.38C9.17 18.61 9.48 18.08 9.82 17.78C7.16 17.48 4.36 16.45 4.36 11.86C4.36 10.55 4.83 9.48 5.59 8.64C5.47 8.34 5.06 7.12 5.71 5.47C5.71 5.47 6.72 5.15 9.01 6.7C9.97 6.43 10.99 6.3 12.01 6.3C13.03 6.3 14.05 6.43 15.01 6.7C17.3 5.15 18.31 5.47 18.31 5.47C18.96 7.12 18.55 8.34 18.43 8.64C19.19 9.48 19.66 10.55 19.66 11.86C19.66 16.46 16.86 17.48 14.19 17.77C14.62 18.14 15 18.87 15 19.99C15 21.6 14.99 22.9 14.99 23.31C14.99 23.63 15.21 24.01 15.82 23.89C20.58 22.3 24.01 17.8 24.01 12.5C24.01 5.87 18.64 0.5 12 0.5Z"
+              ></path>
+            </svg>
+          </a>
+          <div class="segmented" translate="no" role="group" aria-label="Language">
+            <a href={zhHref} class={!isEn ? 'active' : ''}>中</a>
+            <a href={enHref} class={isEn ? 'active' : ''}>EN</a>
+          </div>
+          <button
+            type="button"
+            class="theme-toggle"
+            id="theme-toggle"
+            data-label-auto={t.themeAuto}
+            data-label-dark={t.themeDark}
+            data-label-light={t.themeLight}
+            aria-label={isEn ? 'Cycle theme' : '切换主题'}
+          >
+            <span class="theme-swatch" aria-hidden="true"></span>
+            <span class="theme-label" id="theme-label">{t.themeAuto}</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main
+      class="portal-main"
+      id="portal-root"
+      data-lang={lang}
+      data-api-base={apiBase}
+      data-turnstile-site-key={turnstileSiteKey}
+    >
+      <section class="hero-block">
+        <h1>
+          {t.heroPrefix}<span class="hero-accent">{t.heroAccent}</span>
+        </h1>
+        <p class="hero-desc">{t.heroDesc}</p>
+      </section>
+
+      <!-- GUIDED SUBMIT VIEW -->
+      <section id="view-submit">
+        <div class="wizard-bar" aria-label={isEn ? 'Submission progress' : '提交进度'}>
+          <div class="wizard-track">
+            <div class="wizard-progress-fill" id="wizard-progress-fill"></div>
+          </div>
+          <div class="wizard-steps">
+            <button type="button" class="wizard-step active" data-step-btn="1">
+              <span class="wizard-step-num">1</span>
+              <span>{t.ws1}</span>
+            </button>
+            <button type="button" class="wizard-step" data-step-btn="2" disabled>
+              <span class="wizard-step-num">2</span>
+              <span>{t.ws2}</span>
+            </button>
+            <button type="button" class="wizard-step" data-step-btn="3" disabled>
+              <span class="wizard-step-num">3</span>
+              <span>{t.ws3}</span>
+            </button>
+            <button type="button" class="wizard-step" data-step-btn="4" disabled>
+              <span class="wizard-step-num">4</span>
+              <span>{t.ws4}</span>
+            </button>
+          </div>
+        </div>
+
+        <form id="issue-form" novalidate>
+          <input type="text" name="website" class="honeypot" tabindex="-1" autocomplete="off" />
+
+          <!-- Step 1: Template selection -->
+          <div class="panel" data-wizard-panel="1">
+            <h2 class="panel-title">{t.step1Title}</h2>
+            <p class="panel-sub">{t.step1Sub}</p>
+            <div id="templates-status" class="notice">{t.loadingTemplates}</div>
+            <div id="template-grid" class="template-grid"></div>
+            <div class="step-nav">
+              <span></span>
+              <button type="button" class="btn primary" id="step1-next" disabled>{t.nextBtn}</button>
+            </div>
+          </div>
+
+          <!-- Step 2: Identity & Title -->
+          <div class="panel is-hidden" data-wizard-panel="2">
+            <h2 class="panel-title">{t.step2Title}</h2>
+            <div id="selected-template-meta" class="pill-row" style="margin-bottom: 16px;"></div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label class="field-label" for="input-username">
+                  {t.usernameLabel}<span class="field-req">*</span>
+                </label>
+                <span class="field-desc">{t.usernameDesc}</span>
+                <input id="input-username" class="input" type="text" required minlength="2" maxlength="40" placeholder={t.usernamePlaceholder} />
+              </div>
+              <div class="field">
+                <label class="field-label" for="input-email">
+                  {t.emailLabel}<span class="field-req">*</span>
+                </label>
+                <span class="field-desc">{t.emailDesc}</span>
+                <input id="input-email" class="input" type="email" required maxlength="160" placeholder={t.emailPlaceholder} />
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="input-title">
+                {t.titleLabel}<span class="field-req">*</span>
+              </label>
+              <span class="field-desc" id="title-prefix-hint">{t.titleDesc}</span>
+              <input id="input-title" class="input" type="text" required minlength="3" maxlength="140" placeholder={t.titlePlaceholder} />
+            </div>
+
+            <div id="step2-error" class="notice error is-hidden"></div>
+            <div class="step-nav">
+              <button type="button" class="btn" data-goto-step="1">{t.prevBtn}</button>
+              <button type="button" class="btn primary" id="step2-next">{t.nextBtn}</button>
+            </div>
+          </div>
+
+          <!-- Step 3: Dynamic fields & Attachments -->
+          <div class="panel is-hidden" data-wizard-panel="3">
+            <h2 class="panel-title">{t.step3Title}</h2>
+            <p class="panel-sub">{t.step3Sub}</p>
+            <div id="unknown-field-warn" class="notice warn is-hidden"></div>
+            <div id="dynamic-fields"></div>
+
+            <div class="field">
+              <label class="field-label">{t.attachTitle}</label>
+              <span class="field-desc">{t.attachDesc}</span>
+              <div class="dropzone" id="dropzone">
+                <input type="file" id="file-input" multiple class="is-hidden" />
+                <button type="button" class="btn sm" id="pick-files-btn">{t.attachBtn}</button>
+              </div>
+              <div id="upload-list" class="upload-list"></div>
+            </div>
+
+            <div id="step3-error" class="notice error is-hidden"></div>
+            <div class="step-nav">
+              <button type="button" class="btn" data-goto-step="2">{t.prevBtn}</button>
+              <button type="button" class="btn primary" id="step3-next">{t.nextBtn}</button>
+            </div>
+          </div>
+
+          <!-- Step 4: Preview, Conduct & Submit -->
+          <div class="panel is-hidden" data-wizard-panel="4">
+            <h2 class="panel-title">{t.step4Title}</h2>
+            <p class="panel-sub">{t.step4Sub}</p>
+
+            <div class="btn-row" style="margin-bottom: 12px;">
+              <button type="button" class="btn sm" id="preview-btn">{t.previewBtn}</button>
+              <button type="button" class="btn sm" id="copy-md-btn">{t.copyMdBtn}</button>
+            </div>
+            <div id="preview-box" class="panel" style="margin-bottom: 16px; background: var(--bg-toolbar); padding: 16px;">
+              <div class="md-body" id="preview-content"></div>
+            </div>
+
+            <div class="conduct-box">
+              <label class="custom-check-label">
+                <input type="checkbox" class="custom-check-input" id="confirm-no-abuse" />
+                <span class="custom-check-box" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3.5 8.5 6.5 11.5 12.5 4.5"></polyline>
+                  </svg>
+                </span>
+                <span>{t.conduct1}</span>
+              </label>
+              <label class="custom-check-label">
+                <input type="checkbox" class="custom-check-input" id="confirm-sanitized" />
+                <span class="custom-check-box" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3.5 8.5 6.5 11.5 12.5 4.5"></polyline>
+                  </svg>
+                </span>
+                <span>{t.conduct2}</span>
+              </label>
+            </div>
+
+            <div id="submit-error" class="notice error is-hidden"></div>
+            <div id="submit-success" class="notice success is-hidden"></div>
+
+            <div class="step-nav">
+              <button type="button" class="btn" data-goto-step="3">{t.prevBtn}</button>
+              <button type="submit" class="btn primary" id="submit-btn">{t.submitBtn}</button>
+            </div>
+          </div>
+
+          <!-- Shared Turnstile widget visible in Step 3 (for uploads) and Step 4 (for submission) -->
+          <div class="panel is-hidden" id="turnstile-shared-panel" style="margin-top: 16px;">
+            {turnstileSiteKey ? (
+              <div class="field" style="margin-bottom: 0;">
+                <span class="field-label">{isEn ? 'Human Verification' : '人机验证'}</span>
+                <span class="field-desc" style="margin-bottom: 6px;">
+                  {isEn
+                    ? 'Required once for uploading attachments and submitting the issue.'
+                    : '上传附件和提交 Issue 时需要完成人机验证。'}
+                </span>
+                <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-theme="auto"></div>
+              </div>
+            ) : (
+              <div class="notice warn" style="margin-bottom: 0;">{t.noTurnstileWarn}</div>
+            )}
+          </div>
+        </form>
+      </section>
+
+      <!-- TRACK VIEW -->
+      <section id="view-track" class="is-hidden">
+        <div class="panel">
+          <h2 class="panel-title">{t.lookupTitle}</h2>
+          <p class="panel-sub">{t.lookupSub}</p>
+
+          <form id="username-lookup-form" class="btn-row" style="align-items: stretch; margin-bottom: 14px;">
+            <input
+              id="lookup-username"
+              class="input"
+              type="text"
+              minlength="2"
+              maxlength="40"
+              placeholder={isEn ? 'Enter username (e.g. Steve)' : '输入提交时的用户名（如 Steve）'}
+              style="max-width: 280px;"
+              required
+            />
+            <button type="submit" class="btn primary" id="username-lookup-btn">
+              {isEn ? 'Find My Issues' : '查找我的 Issue'}
+            </button>
+          </form>
+          <div id="username-lookup-error" class="notice error is-hidden"></div>
+          <div id="username-issues-list" class="history-list is-hidden" style="margin-bottom: 16px;"></div>
+
+          <form id="lookup-form" class="btn-row" style="align-items: stretch; padding-top: 12px; border-top: 1px solid var(--border);">
+            <input
+              id="lookup-number"
+              class="input"
+              type="number"
+              min="1"
+              step="1"
+              placeholder={t.lookupPlaceholder}
+              style="max-width: 240px;"
+              required
+            />
+            <button type="submit" class="btn" id="lookup-btn">{t.lookupBtn}</button>
+          </form>
+          <div id="lookup-error" class="notice error is-hidden" style="margin-top: 14px;"></div>
+          <div id="lookup-result" class="is-hidden" style="margin-top: 18px;"></div>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">{t.historyTitle}</h2>
+          <div id="history-list" class="history-list">
+            <p class="field-desc">{t.historyEmpty}</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-left">
+          <div class="footer-links">
+            <a href="https://github.com/ZCT-Studio/erbium" target="_blank" rel="noreferrer">Erbium</a>
+            <span>·</span>
+            <a href="https://github.com/ZCT-Studio" target="_blank" rel="noreferrer">ZCT Studio</a>
+            <span>·</span>
+            <a href="https://github.com/ZCT-Studio/erbium/blob/main/LICENSE" target="_blank" rel="noreferrer">MPL-2.0</a>
+          </div>
+          <div>{t.footerCopyright}</div>
+        </div>
+        <div class="footer-right">
+          <div class="footer-build">
+            {isEn ? 'Built' : '构建于'} <time datetime={buildTimeIso}>{buildTimeText}</time>
+          </div>
+          <div>
+            {t.poweredByPrefix}<a href="https://astro.build" target="_blank" rel="noreferrer">Astro</a>{t.poweredBySuffix}
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      import {
+        buildMarkdownPreview,
+        parseTemplates,
+        splitBilingual,
+        splitBilingualMultiline,
+        type ParsedTemplate,
+        type RawTemplateFile,
+      } from '../lib/templateParser';
+      import { renderSafeMarkdown } from '../lib/markdownPreview';
+      import { loadLocalHistory, saveLocalHistory } from '../lib/localHistory';
+
+      // Theme cycling (matching Erbium-Web)
+      const themeBtn = document.getElementById('theme-toggle');
+      const themeLabel = document.getElementById('theme-label');
+      const modes = ['auto', 'dark', 'light'] as const;
+
+      function getMode() {
+        const v = localStorage.getItem('starlight-theme');
+        return v === 'dark' || v === 'light' ? v : 'auto';
+      }
+      function applyMode(mode: 'auto' | 'dark' | 'light') {
+        if (mode === 'auto') {
+          localStorage.removeItem('starlight-theme');
+          const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+          document.documentElement.setAttribute('data-theme', prefersLight ? 'light' : 'dark');
+        } else {
+          localStorage.setItem('starlight-theme', mode);
+          document.documentElement.setAttribute('data-theme', mode);
+        }
+        themeBtn?.setAttribute('data-mode', mode);
+        if (themeLabel && themeBtn) {
+          themeLabel.textContent =
+            mode === 'dark'
+              ? themeBtn.dataset.labelDark || 'Dark'
+              : mode === 'light'
+                ? themeBtn.dataset.labelLight || 'Light'
+                : themeBtn.dataset.labelAuto || 'System';
+        }
+      }
+      applyMode(getMode());
+      themeBtn?.addEventListener('click', () => {
+        const next = modes[(modes.indexOf(getMode()) + 1) % modes.length];
+        applyMode(next);
+      });
+
+      const root = document.getElementById('portal-root')!;
+      const lang = (root.dataset.lang === 'en' ? 'en' : 'zh') as 'zh' | 'en';
+      const isEn = lang === 'en';
+      const apiBase = (root.dataset.apiBase || '').replace(/\/$/, '');
+      const turnstileSiteKey = root.dataset.turnstileSiteKey || '';
+
+      function escapeHtml(value: unknown): string {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function safeHttpsUrl(raw: unknown): string {
+        try {
+          const parsed = new URL(String(raw ?? ''));
+          if (parsed.protocol === 'https:') return parsed.href;
+          if (
+            parsed.protocol === 'http:' &&
+            (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+          ) {
+            return parsed.href;
+          }
+          return '#';
+        } catch {
+          return '#';
+        }
+      }
+
+      let templates: ParsedTemplate[] = [];
+      let selectedTemplate: ParsedTemplate | null = null;
+      let renderedTemplateId: string | null = null;
+      let uploadedFiles: Array<{ id: string; filename: string; contentType: string; sizeBytes: number; url: string }> = [];
+      let idempotencyKey = crypto.randomUUID();
+      let currentStep = 1;
+      let maxUnlockedStep = 1;
+      let currentLookupIssueNumber: number | null = null;
+      let lastLookupUsername = '';
+      let uploadSession = '';
+
+      // Top nav switching (Submit / Track)
+      const viewSubmit = document.getElementById('view-submit')!;
+      const viewTrack = document.getElementById('view-track')!;
+      const topNavLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-top-nav]'));
+
+      function switchTab(tab: 'submit' | 'track') {
+        viewSubmit.classList.toggle('is-hidden', tab !== 'submit');
+        viewTrack.classList.toggle('is-hidden', tab !== 'track');
+        topNavLinks.forEach((a) => a.classList.toggle('active', a.dataset.topNav === tab));
+        if (tab === 'track') {
+          renderHistory();
+          const replySlot = document.getElementById('reply-turnstile-slot');
+          if (replySlot) {
+            mountTurnstilePanel(replySlot, true);
+          } else {
+            document.getElementById('turnstile-shared-panel')?.classList.add('is-hidden');
+          }
+        } else {
+          mountTurnstilePanel(issueForm, currentStep >= 3);
+        }
+      }
+      topNavLinks.forEach((a) =>
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          switchTab(a.dataset.topNav as 'submit' | 'track');
+        }),
+      );
+
+      // Guided Wizard Controller
+      const wizardFill = document.getElementById('wizard-progress-fill')!;
+      const stepBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-step-btn]'));
+      const wizardPanels = Array.from(document.querySelectorAll<HTMLElement>('[data-wizard-panel]'));
+      const step1Next = document.getElementById('step1-next') as HTMLButtonElement;
+
+      function goToStep(step: number) {
+        const target = Math.max(1, Math.min(4, step));
+        currentStep = target;
+        if (target > maxUnlockedStep) maxUnlockedStep = target;
+
+        wizardFill.style.width = `${(currentStep / 4) * 100}%`;
+        wizardPanels.forEach((p) => p.classList.toggle('is-hidden', Number(p.dataset.wizardPanel) !== currentStep));
+        if (!viewSubmit.classList.contains('is-hidden')) {
+          mountTurnstilePanel(issueForm, currentStep >= 3);
+        }
+        stepBtns.forEach((b) => {
+          const n = Number(b.dataset.stepBtn);
+          b.disabled = n > maxUnlockedStep;
+          b.classList.toggle('active', n === currentStep);
+          b.classList.toggle('done', n < currentStep && n <= maxUnlockedStep);
+        });
+
+        if (currentStep === 4) {
+          document.getElementById('preview-content')!.innerHTML = renderSafeMarkdown(getCurrentMarkdown());
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      stepBtns.forEach((b) =>
+        b.addEventListener('click', () => {
+          const n = Number(b.dataset.stepBtn);
+          if (n <= maxUnlockedStep) goToStep(n);
+        }),
+      );
+      document.querySelectorAll<HTMLButtonElement>('[data-goto-step]').forEach((b) => {
+        b.addEventListener('click', () => goToStep(Number(b.dataset.gotoStep)));
+      });
+
+      step1Next.addEventListener('click', () => {
+        if (selectedTemplate) goToStep(2);
+      });
+
+      document.getElementById('step2-next')!.addEventListener('click', () => {
+        const err = document.getElementById('step2-error')!;
+        const username = (document.getElementById('input-username') as HTMLInputElement).value.trim();
+        const email = (document.getElementById('input-email') as HTMLInputElement).value.trim();
+        const title = (document.getElementById('input-title') as HTMLInputElement).value.trim();
+        if (username.length < 2 || username.length > 40) {
+          err.classList.remove('is-hidden');
+          err.textContent = isEn ? 'Username must be 2-40 characters.' : '用户名长度需为 2–40 个字符。';
+          return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+          err.classList.remove('is-hidden');
+          err.textContent = isEn ? 'Please enter a valid email address.' : '请输入有效的邮箱地址（支持 QQ 邮箱）。';
+          return;
+        }
+        if (title.length < 3) {
+          err.classList.remove('is-hidden');
+          err.textContent = isEn ? 'Title must be at least 3 characters.' : '简短标题至少需要 3 个字符。';
+          return;
+        }
+        err.classList.add('is-hidden');
+        goToStep(3);
+      });
+
+      document.getElementById('step3-next')!.addEventListener('click', () => {
+        const err = document.getElementById('step3-error')!;
+        const check = validateDynamicFields();
+        if (!check.ok) {
+          err.classList.remove('is-hidden');
+          err.textContent = check.message;
+          return;
+        }
+        err.classList.add('is-hidden');
+        goToStep(4);
+      });
+
+      // Close any open custom select when clicking outside
+      document.addEventListener('click', (e) => {
+        const target = e.target as Node;
+        document.querySelectorAll('.custom-select.open').forEach((el) => {
+          if (!el.contains(target)) el.classList.remove('open');
+        });
+      });
+
+      // Load templates from backend proxy
+      const templatesStatus = document.getElementById('templates-status')!;
+      const templateGrid = document.getElementById('template-grid')!;
+      const issueForm = document.getElementById('issue-form') as HTMLFormElement;
+      const dynamicFields = document.getElementById('dynamic-fields')!;
+      const selectedMeta = document.getElementById('selected-template-meta')!;
+      const unknownWarn = document.getElementById('unknown-field-warn')!;
+      const titlePrefixHint = document.getElementById('title-prefix-hint')!;
+
+      async function loadTemplates() {
+        templatesStatus.className = 'notice';
+        templatesStatus.textContent = isEn ? 'Loading repository templates…' : '正在读取仓库模板…';
+        templateGrid.innerHTML = '';
+        try {
+          const res = await fetch(`${apiBase}/api/templates`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = (await res.json()) as { templates: RawTemplateFile[] };
+          templates = parseTemplates(data.templates || []);
+          if (templates.length === 0) throw new Error('No YAML templates found');
+          templatesStatus.classList.add('is-hidden');
+          renderTemplateCards();
+        } catch (err) {
+          templatesStatus.className = 'notice error';
+          templatesStatus.textContent = `${isEn ? 'Failed to load templates' : '读取模板失败'}: ${(err as Error).message}`;
+        }
+      }
+
+      function renderTemplateCards() {
+        templateGrid.textContent = '';
+        for (const tpl of templates) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'template-card';
+          if (selectedTemplate?.id === tpl.id) btn.classList.add('selected');
+
+          const nameEl = document.createElement('span');
+          nameEl.className = 'template-card-name';
+          nameEl.textContent = splitBilingual(tpl.name, lang);
+
+          const descEl = document.createElement('span');
+          descEl.className = 'template-card-desc';
+          descEl.textContent = splitBilingual(tpl.description, lang);
+
+          const pillRow = document.createElement('span');
+          pillRow.className = 'pill-row';
+          if (tpl.type) {
+            const typePill = document.createElement('span');
+            typePill.className = 'pill';
+            typePill.textContent = `type:${tpl.type}`;
+            pillRow.appendChild(typePill);
+          }
+          for (const l of tpl.labels) {
+            const pill = document.createElement('span');
+            pill.className = 'pill';
+            pill.textContent = l;
+            pillRow.appendChild(pill);
+          }
+
+          btn.appendChild(nameEl);
+          btn.appendChild(descEl);
+          btn.appendChild(pillRow);
+          btn.addEventListener('click', () => {
+            selectTemplate(tpl);
+            goToStep(2);
+          });
+          templateGrid.appendChild(btn);
+        }
+      }
+
+      function selectTemplate(tpl: ParsedTemplate) {
+        const isSameTemplate = renderedTemplateId === tpl.id;
+        selectedTemplate = tpl;
+        step1Next.disabled = false;
+        renderTemplateCards();
+
+        // If user clicks the SAME template again, preserve all entered form fields!
+        if (isSameTemplate) return;
+
+        renderedTemplateId = tpl.id;
+        idempotencyKey = crypto.randomUUID();
+        selectedMeta.textContent = '';
+        const metaItems: string[] = [];
+        if (tpl.titlePrefix) metaItems.push(`${isEn ? 'Prefix' : '前缀'}: ${tpl.titlePrefix}`);
+        if (tpl.type) metaItems.push(`type: ${tpl.type}`);
+        metaItems.push(...tpl.labels);
+        for (const text of metaItems) {
+          const pill = document.createElement('span');
+          pill.className = 'pill';
+          pill.textContent = text;
+          selectedMeta.appendChild(pill);
+        }
+        titlePrefixHint.textContent = tpl.titlePrefix
+          ? `${isEn ? 'Will be prefixed with' : '提交时将自动添加前缀'}: ${tpl.titlePrefix}`
+          : '';
+
+        if (tpl.unknownFields.length > 0) {
+          unknownWarn.classList.remove('is-hidden');
+          unknownWarn.textContent = isEn
+            ? `This template contains unsupported field types (${tpl.unknownFields.join(', ')}). They are shown as plain text inputs.`
+            : `该模板包含暂不完全支持的字段类型（${tpl.unknownFields.join(', ')}），已降级为文本框保留输入。`;
+        } else {
+          unknownWarn.classList.add('is-hidden');
+        }
+
+        dynamicFields.innerHTML = '';
+        for (const field of tpl.body) {
+          if (field.type === 'markdown') {
+            const box = document.createElement('div');
+            box.className = 'notice md-body';
+            box.innerHTML = renderSafeMarkdown(splitBilingualMultiline(field.attributes?.value, lang));
+            dynamicFields.appendChild(box);
+            continue;
+          }
+
+          const wrap = document.createElement('div');
+          wrap.className = 'field';
+          const id = field.id || `field-${Math.random().toString(36).slice(2, 8)}`;
+          const label = splitBilingual(field.attributes?.label || id, lang);
+          const desc = splitBilingual(field.attributes?.description, lang);
+          const required = Boolean(field.validations?.required);
+
+          const labelEl = document.createElement('label');
+          labelEl.className = 'field-label';
+          labelEl.htmlFor = `f-${id}`;
+          labelEl.textContent = label;
+          if (required) {
+            const reqStar = document.createElement('span');
+            reqStar.className = 'field-req';
+            reqStar.textContent = '*';
+            labelEl.appendChild(reqStar);
+          }
+          wrap.appendChild(labelEl);
+
+          if (desc) {
+            const descEl = document.createElement('span');
+            descEl.className = 'field-desc';
+            descEl.textContent = desc;
+            wrap.appendChild(descEl);
+          }
+
+          if (field.type === 'input') {
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.id = `f-${id}`;
+            inp.className = 'input';
+            inp.dataset.fieldId = id;
+            inp.dataset.fieldType = 'input';
+            inp.dataset.fieldLabel = label;
+            inp.required = required;
+            if (field.attributes?.placeholder) inp.placeholder = splitBilingual(field.attributes.placeholder, lang);
+            if (field.attributes?.value) inp.value = field.attributes.value;
+            wrap.appendChild(inp);
+          } else if (field.type === 'textarea') {
+            const ta = document.createElement('textarea');
+            ta.id = `f-${id}`;
+            ta.className = `textarea${field.attributes?.render ? ' mono' : ''}`;
+            ta.dataset.fieldId = id;
+            ta.dataset.fieldType = 'textarea';
+            ta.dataset.fieldLabel = label;
+            ta.required = required;
+            if (field.attributes?.placeholder) ta.placeholder = splitBilingual(field.attributes.placeholder, lang);
+            if (field.attributes?.value) ta.value = field.attributes.value;
+            wrap.appendChild(ta);
+          } else if (field.type === 'dropdown') {
+            const isMultiple = Boolean(field.attributes?.multiple);
+            const opts = (field.attributes?.options || []).map((o) =>
+              typeof o === 'string' ? o : String(o.label ?? ''),
+            );
+            const defaultIdx = typeof field.attributes?.default === 'number' ? field.attributes.default : -1;
+            const selectedSet = new Set<string>(
+              defaultIdx >= 0 && defaultIdx < opts.length ? [opts[defaultIdx]] : [],
+            );
+
+            const cs = document.createElement('div');
+            cs.className = 'custom-select';
+            cs.dataset.fieldId = id;
+            cs.dataset.fieldType = 'dropdown';
+            cs.dataset.fieldLabel = label;
+            cs.dataset.multiple = isMultiple ? 'true' : 'false';
+            cs.dataset.required = required ? 'true' : 'false';
+
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.id = `f-${id}`;
+            trigger.className = 'custom-select-trigger';
+            trigger.innerHTML = `
+              <span class="custom-select-value is-placeholder"></span>
+              <svg class="custom-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            `;
+            const valueSpan = trigger.querySelector('.custom-select-value')!;
+            const menu = document.createElement('div');
+            menu.className = 'custom-select-menu';
+            menu.setAttribute('role', 'listbox');
+
+            function syncDisplay() {
+              const vals = Array.from(selectedSet);
+              if (vals.length === 0) {
+                valueSpan.textContent = isEn ? '— Select —' : '— 请选择 —';
+                valueSpan.classList.add('is-placeholder');
+              } else {
+                valueSpan.textContent = vals.map((v) => splitBilingual(v, lang)).join(', ');
+                valueSpan.classList.remove('is-placeholder');
+              }
+              cs.dataset.selected = JSON.stringify(isMultiple ? vals : vals[0] || '');
+              menu.querySelectorAll<HTMLButtonElement>('.custom-select-option').forEach((ob) => {
+                ob.classList.toggle('is-selected', selectedSet.has(ob.dataset.optValue || ''));
+              });
+            }
+
+            opts.forEach((optVal) => {
+              const ob = document.createElement('button');
+              ob.type = 'button';
+              ob.className = 'custom-select-option';
+              ob.dataset.optValue = optVal;
+              ob.setAttribute('role', 'option');
+              ob.innerHTML = `
+                <span>${escapeHtml(splitBilingual(optVal, lang))}</span>
+                <svg class="custom-select-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="3 8.5 6.5 12 13 4.5"></polyline>
+                </svg>
+              `;
+              ob.addEventListener('click', () => {
+                if (isMultiple) {
+                  if (selectedSet.has(optVal)) selectedSet.delete(optVal);
+                  else selectedSet.add(optVal);
+                } else {
+                  selectedSet.clear();
+                  selectedSet.add(optVal);
+                  cs.classList.remove('open');
+                }
+                syncDisplay();
+              });
+              menu.appendChild(ob);
+            });
+
+            trigger.addEventListener('click', () => {
+              const wasOpen = cs.classList.contains('open');
+              document.querySelectorAll('.custom-select.open').forEach((el) => el.classList.remove('open'));
+              if (!wasOpen) cs.classList.add('open');
+            });
+
+            syncDisplay();
+            cs.appendChild(trigger);
+            cs.appendChild(menu);
+            wrap.appendChild(cs);
+          } else if (field.type === 'checkboxes') {
+            const group = document.createElement('div');
+            group.style.display = 'flex';
+            group.style.flexDirection = 'column';
+            group.style.gap = '8px';
+            group.dataset.fieldId = id;
+            group.dataset.fieldType = 'checkboxes';
+            group.dataset.fieldLabel = label;
+            const opts = field.attributes?.options || [];
+            opts.forEach((o, idx) => {
+              const optLabel = typeof o === 'string' ? o : String(o.label ?? '');
+              const optReq = typeof o === 'object' && Boolean(o.required);
+              const lbl = document.createElement('label');
+              lbl.className = 'custom-check-label';
+              const safeCbLabel = splitBilingual(optLabel, lang);
+              lbl.innerHTML = `
+                <input type="checkbox" class="custom-check-input" data-cb-idx="${idx}" data-cb-req="${optReq ? 'true' : 'false'}" data-cb-label="${escapeHtml(safeCbLabel)}" />
+                <span class="custom-check-box" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3.5 8.5 6.5 11.5 12.5 4.5"></polyline>
+                  </svg>
+                </span>
+                <span>${escapeHtml(safeCbLabel)}${optReq ? '<span class="field-req">*</span>' : ''}</span>
+              `;
+              group.appendChild(lbl);
+            });
+            wrap.appendChild(group);
+          } else {
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.id = `f-${id}`;
+            inp.className = 'input';
+            inp.dataset.fieldId = id;
+            inp.dataset.fieldType = 'unknown';
+            inp.dataset.fieldLabel = label;
+            wrap.appendChild(inp);
+          }
+          dynamicFields.appendChild(wrap);
+        }
+      }
+
+      function validateDynamicFields(): { ok: true } | { ok: false; message: string } {
+        const nodes = Array.from(dynamicFields.querySelectorAll<HTMLElement>('[data-field-id]'));
+        for (const el of nodes) {
+          const type = el.dataset.fieldType!;
+          const label = el.dataset.fieldLabel || el.dataset.fieldId || '';
+          if (type === 'input' || type === 'textarea') {
+            const inp = el as HTMLInputElement | HTMLTextAreaElement;
+            if (inp.required && !inp.value.trim()) {
+              return { ok: false, message: isEn ? `Please fill in: ${label}` : `请填写必填项：${label}` };
+            }
+          } else if (type === 'dropdown') {
+            const req = el.dataset.required === 'true';
+            const selected = JSON.parse(el.dataset.selected || '""');
+            const empty = Array.isArray(selected) ? selected.length === 0 : !selected;
+            if (req && empty) {
+              return { ok: false, message: isEn ? `Please select: ${label}` : `请选择必填项：${label}` };
+            }
+          } else if (type === 'checkboxes') {
+            const checks = Array.from(el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+            for (const c of checks) {
+              if (c.dataset.cbReq === 'true' && !c.checked) {
+                return {
+                  ok: false,
+                  message: isEn ? `Please confirm: ${c.dataset.cbLabel}` : `请勾选确认项：${c.dataset.cbLabel}`,
+                };
+              }
+            }
+          }
+        }
+        return { ok: true };
+      }
+
+      function collectFormValues(): Record<string, string | string[] | boolean[]> {
+        const values: Record<string, string | string[] | boolean[]> = {};
+        dynamicFields.querySelectorAll<HTMLElement>('[data-field-id]').forEach((el) => {
+          const id = el.dataset.fieldId!;
+          const type = el.dataset.fieldType!;
+          if (type === 'input' || type === 'textarea' || type === 'unknown') {
+            values[id] = (el as HTMLInputElement | HTMLTextAreaElement).value;
+          } else if (type === 'dropdown') {
+            values[id] = JSON.parse(el.dataset.selected || '""');
+          } else if (type === 'checkboxes') {
+            const checks = Array.from(el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+            values[id] = checks.map((c) => c.checked);
+          }
+        });
+        return values;
+      }
+
+      function getTurnstileToken(): string {
+        const input = document.querySelector<HTMLInputElement>(
+          '#turnstile-shared-panel input[name="cf-turnstile-response"], input[name="cf-turnstile-response"]',
+        );
+        return input?.value || '';
+      }
+
+      function mountTurnstilePanel(target: HTMLElement | null, visible: boolean) {
+        const panel = document.getElementById('turnstile-shared-panel');
+        if (!panel || !target) return;
+        if (panel.parentElement !== target) {
+          target.appendChild(panel);
+        }
+        panel.classList.toggle('is-hidden', !visible);
+      }
+
+      function resetTurnstile() {
+        (window as unknown as { turnstile?: { reset?: () => void } }).turnstile?.reset?.();
+      }
+
+      // Uploads
+      const dropzone = document.getElementById('dropzone')!;
+      const fileInput = document.getElementById('file-input') as HTMLInputElement;
+      const pickFilesBtn = document.getElementById('pick-files-btn')!;
+      const uploadList = document.getElementById('upload-list')!;
+
+      pickFilesBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files) void handleFiles(Array.from(fileInput.files));
+        fileInput.value = '';
+      });
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        if (e.dataTransfer?.files) void handleFiles(Array.from(e.dataTransfer.files));
+      });
+
+      function insertAtCursor(textarea: HTMLTextAreaElement, snippet: string) {
+        const start = textarea.selectionStart ?? textarea.value.length;
+        const end = textarea.selectionEnd ?? textarea.value.length;
+        textarea.value = textarea.value.slice(0, start) + snippet + textarea.value.slice(end);
+        const caret = start + snippet.length;
+        textarea.selectionStart = caret;
+        textarea.selectionEnd = caret;
+      }
+
+      // Allow Ctrl+V pasting screenshots anywhere during Step 3 (and inline in active textarea)
+      document.addEventListener('paste', (e) => {
+        const activeEl = document.activeElement;
+        const targetTextarea = activeEl instanceof HTMLTextAreaElement ? activeEl : null;
+        const inStep3 = currentStep === 3 && !viewSubmit.classList.contains('is-hidden');
+        const inReply = targetTextarea?.id === 'reply-body' && !viewTrack.classList.contains('is-hidden');
+        if (!inStep3 && !inReply) return;
+
+        const items = e.clipboardData?.items;
+        if (!items) return;
+        const imageFiles: File[] = [];
+        for (const item of Array.from(items)) {
+          if (item.kind === 'file' && item.type.startsWith('image/')) {
+            const raw = item.getAsFile();
+            if (!raw) continue;
+            const ext = (raw.type.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, '');
+            const stamp = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
+            const named = raw.name && !/^image\./i.test(raw.name)
+              ? raw
+              : new File([raw], `screenshot-${stamp}.${ext}`, { type: raw.type });
+            imageFiles.push(named);
+          }
+        }
+        if (imageFiles.length > 0) {
+          e.preventDefault();
+          void handleFiles(imageFiles, targetTextarea);
+        }
+      });
+
+      function renderUploads() {
+        uploadList.textContent = '';
+        uploadedFiles.forEach((f, idx) => {
+          const row = document.createElement('div');
+          row.className = 'upload-item';
+
+          const meta = document.createElement('div');
+          meta.className = 'upload-item-meta';
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'upload-item-name';
+          nameSpan.textContent = f.filename;
+
+          const sizePill = document.createElement('span');
+          sizePill.className = 'pill';
+          sizePill.textContent = `${(f.sizeBytes / 1024).toFixed(1)} KB`;
+
+          meta.appendChild(nameSpan);
+          meta.appendChild(sizePill);
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'btn sm';
+          removeBtn.textContent = isEn ? 'Remove' : '移除';
+          removeBtn.addEventListener('click', () => {
+            uploadedFiles.splice(idx, 1);
+            renderUploads();
+          });
+
+          row.appendChild(meta);
+          row.appendChild(removeBtn);
+          uploadList.appendChild(row);
+        });
+      }
+
+      async function handleFiles(files: File[], targetTextarea: HTMLTextAreaElement | null = null) {
+        const isReplyTarget = targetTextarea?.id === 'reply-body';
+        const errBox = isReplyTarget
+          ? document.getElementById('reply-error')
+          : document.getElementById('step3-error');
+        errBox?.classList.add('is-hidden');
+
+        for (const file of files) {
+          if (!isReplyTarget && uploadedFiles.length >= 8) break;
+          const placeholderText = `![Uploading ${file.name}...]()`;
+          if (targetTextarea) {
+            insertAtCursor(targetTextarea, `${placeholderText}\n`);
+          }
+          const placeholder = document.createElement('div');
+          placeholder.className = 'upload-item';
+          placeholder.textContent = `${isEn ? 'Uploading' : '正在上传'} ${file.name}…`;
+          if (!isReplyTarget) uploadList.appendChild(placeholder);
+
+          try {
+            const tokenBefore = getTurnstileToken();
+            if (!uploadSession && turnstileSiteKey && !tokenBefore) {
+              throw new Error(
+                isEn
+                  ? 'Please complete the human verification below before uploading files.'
+                  : '请先完成下方人机验证后再上传附件。',
+              );
+            }
+            const usedTurnstile = !uploadSession && Boolean(tokenBefore);
+
+            const initRes = await fetch(`${apiBase}/api/uploads/init`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                filename: file.name,
+                contentType: file.type || 'application/octet-stream',
+                sizeBytes: file.size,
+                turnstileToken: usedTurnstile ? tokenBefore : '',
+                uploadSession,
+              }),
+            });
+            const initData = await initRes.json();
+            if (!initRes.ok) throw new Error(initData?.error?.message || `HTTP ${initRes.status}`);
+
+            if (initData.uploadSession) {
+              uploadSession = String(initData.uploadSession);
+            }
+            if (usedTurnstile) {
+              resetTurnstile();
+            }
+
+            const putRes = await fetch(initData.uploadUrl, {
+              method: 'PUT',
+              headers: { 'X-Upload-Token': initData.uploadToken },
+              body: file,
+            });
+            const putData = await putRes.json();
+            if (!putRes.ok) throw new Error(putData?.error?.message || `HTTP ${putRes.status}`);
+
+            const safeName = (putData.filename || file.name).replace(/[\[\]()]/g, '_');
+            if (targetTextarea) {
+              targetTextarea.value = targetTextarea.value.replace(
+                placeholderText,
+                `![${safeName}](${putData.url})`,
+              );
+            }
+            if (!isReplyTarget) {
+              uploadedFiles.push(putData);
+              renderUploads();
+            }
+          } catch (err) {
+            if (targetTextarea) {
+              targetTextarea.value = targetTextarea.value.replace(`${placeholderText}\n`, '').replace(placeholderText, '');
+            }
+            placeholder.remove();
+            if (errBox) {
+              errBox.classList.remove('is-hidden');
+              errBox.textContent = `${file.name}: ${(err as Error).message}`;
+            }
+          }
+        }
+      }
+
+      // Preview & Copy Markdown
+      const previewBtn = document.getElementById('preview-btn')!;
+      const copyMdBtn = document.getElementById('copy-md-btn')!;
+      const previewBox = document.getElementById('preview-box')!;
+      const previewContent = document.getElementById('preview-content')!;
+
+      function getCurrentMarkdown(): string {
+        if (!selectedTemplate) return '';
+        const username = (document.getElementById('input-username') as HTMLInputElement).value;
+        return buildMarkdownPreview(selectedTemplate, collectFormValues(), username, uploadedFiles, lang);
+      }
+
+      previewBtn.addEventListener('click', () => {
+        previewContent.innerHTML = renderSafeMarkdown(getCurrentMarkdown());
+        previewBox.classList.toggle('is-hidden');
+      });
+
+      copyMdBtn.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(getCurrentMarkdown());
+        copyMdBtn.textContent = isEn ? 'Copied!' : '已复制！';
+        setTimeout(() => (copyMdBtn.textContent = isEn ? 'Copy Markdown' : '复制 Markdown'), 1600);
+      });
+
+      // Submit issue
+      const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+      const submitError = document.getElementById('submit-error')!;
+      const submitSuccess = document.getElementById('submit-success')!;
+
+      issueForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!selectedTemplate) return;
+        submitError.classList.add('is-hidden');
+        submitSuccess.classList.add('is-hidden');
+
+        const noAbuse = (document.getElementById('confirm-no-abuse') as HTMLInputElement).checked;
+        const sanitized = (document.getElementById('confirm-sanitized') as HTMLInputElement).checked;
+        if (!noAbuse || !sanitized) {
+          submitError.classList.remove('is-hidden');
+          submitError.textContent = isEn
+            ? 'Please check both confirmation boxes before submitting.'
+            : '提交前请先勾选确认上述两项社区规范与脱敏承诺。';
+          return;
+        }
+
+        const username = (document.getElementById('input-username') as HTMLInputElement).value.trim();
+        const email = (document.getElementById('input-email') as HTMLInputElement).value.trim();
+        const title = (document.getElementById('input-title') as HTMLInputElement).value.trim();
+        const website = (issueForm.querySelector('input[name="website"]') as HTMLInputElement).value;
+        const turnstileToken = getTurnstileToken();
+
+        if (turnstileSiteKey && !turnstileToken) {
+          submitError.classList.remove('is-hidden');
+          submitError.textContent = isEn ? 'Please complete the human verification.' : '请先完成人机验证。';
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = isEn ? 'Submitting…' : '正在提交…';
+        try {
+          const res = await fetch(`${apiBase}/api/issues`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              templateId: selectedTemplate.id,
+              title,
+              username,
+              email,
+              lang,
+              values: collectFormValues(),
+              attachmentIds: uploadedFiles.map((f) => f.id),
+              turnstileToken,
+              idempotencyKey,
+              website,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+
+          saveLocalHistory({
+            number: data.number,
+            title: data.title,
+            url: data.url,
+            templateId: selectedTemplate.id,
+            createdAt: data.createdAt,
+          });
+          idempotencyKey = crypto.randomUUID();
+          lastLookupUsername = username;
+          submitSuccess.classList.remove('is-hidden');
+          submitSuccess.textContent = '';
+          const okStrong = document.createElement('strong');
+          okStrong.textContent = isEn ? 'Issue created!' : 'Issue 创建成功！';
+          const numText = document.createTextNode(` #${Number(data.number) || ''} — `);
+          const ghLink = document.createElement('a');
+          ghLink.href = safeHttpsUrl(data.url);
+          ghLink.target = '_blank';
+          ghLink.rel = 'noreferrer';
+          ghLink.style.color = 'var(--accent)';
+          ghLink.style.textDecoration = 'underline';
+          ghLink.textContent = isEn ? 'Open on GitHub' : '在 GitHub 打开';
+          const sep = document.createTextNode(' · ');
+          const jumpBtn = document.createElement('button');
+          jumpBtn.type = 'button';
+          jumpBtn.className = 'btn sm';
+          jumpBtn.id = 'jump-track-btn';
+          jumpBtn.textContent = isEn ? 'View Progress' : '查看进度与回复';
+          jumpBtn.addEventListener('click', () => {
+            switchTab('track');
+            (document.getElementById('lookup-number') as HTMLInputElement).value = String(data.number);
+            void lookupIssue(data.number);
+          });
+          submitSuccess.append(okStrong, numText, ghLink, sep, jumpBtn);
+        } catch (err) {
+          submitError.classList.remove('is-hidden');
+          submitError.textContent = `${isEn ? 'Submission failed' : '提交失败'}: ${(err as Error).message}`;
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = isEn ? 'Submit to GitHub' : '提交到 GitHub';
+        }
+      });
+
+      // Track / Lookup + Reply
+      const lookupForm = document.getElementById('lookup-form') as HTMLFormElement;
+      const lookupError = document.getElementById('lookup-error')!;
+      const lookupResult = document.getElementById('lookup-result')!;
+      const historyList = document.getElementById('history-list')!;
+
+      function renderHistory() {
+        const items = loadLocalHistory();
+        historyList.textContent = '';
+        if (items.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'field-desc';
+          empty.textContent = isEn ? 'No submissions recorded on this device yet.' : '本机暂无提交记录。';
+          historyList.appendChild(empty);
+          return;
+        }
+        for (const item of items) {
+          const row = document.createElement('div');
+          row.className = 'history-row';
+
+          const info = document.createElement('div');
+          const numEl = document.createElement('strong');
+          numEl.textContent = `#${Number(item.number) || ''}`;
+          info.append(numEl, document.createTextNode(` ${String(item.title || '')}`));
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn sm';
+          btn.textContent = isEn ? 'Track' : '查询';
+          btn.addEventListener('click', () => {
+            (document.getElementById('lookup-number') as HTMLInputElement).value = String(item.number);
+            void lookupIssue(item.number);
+          });
+
+          row.append(info, btn);
+          historyList.appendChild(row);
+        }
+      }
+
+      async function lookupIssue(num: number) {
+        currentLookupIssueNumber = num;
+        // Rescue shared Turnstile panel before rebuilding lookupResult.innerHTML
+        mountTurnstilePanel(issueForm, false);
+        lookupError.classList.add('is-hidden');
+        lookupResult.classList.add('is-hidden');
+        try {
+          const res = await fetch(`${apiBase}/api/issues/${num}`);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+
+          const labelsHtml = (data.labels || [])
+            .map((l: { name: string }) => `<span class="pill">${escapeHtml(l.name)}</span>`)
+            .join('');
+          const assigneesList = (data.assignees || []).map((a: { login: string }) => escapeHtml(a.login));
+          const hasLabelsOrAssignee = (data.labels || []).length > 0 || assigneesList.length > 0;
+          const hasPr = (data.linkedPullRequests || []).length > 0;
+          const hasMilestone = Boolean(data.milestone?.title);
+          const isClosed = data.state === 'closed';
+          const isNotPlanned = isClosed && data.stateReason === 'not_planned';
+          const stateClass = isClosed ? 'closed' : 'open';
+          const stateLabel = isClosed
+            ? isNotPlanned
+              ? isEn
+                ? 'Closed · Not planned'
+                : '已关闭 · 暂不计划'
+              : isEn
+                ? 'Closed · Completed'
+                : '已关闭 · 已完成'
+            : isEn
+              ? 'Open'
+              : '处理中';
+
+          const progressNodes = [
+            { label: isEn ? 'Created' : '已创建', done: true, warn: false },
+            { label: isEn ? 'Triaged' : '已分类', done: hasLabelsOrAssignee, warn: false },
+            { label: isEn ? 'Linked PR' : '关联 PR', done: hasPr, warn: false },
+            { label: isEn ? 'Milestone' : '里程碑', done: hasMilestone, warn: false },
+            { label: isEn ? 'Resolved' : '已结束', done: isClosed, warn: isNotPlanned },
+          ];
+          const progressHtml = progressNodes
+            .map(
+              (n) => `
+              <div class="progress-node ${n.done ? 'is-done' : ''} ${n.warn ? 'is-closed-not-planned' : ''}">
+                <span class="progress-dot" aria-hidden="true"></span>
+                <span>${escapeHtml(n.label)}</span>
+              </div>
+            `,
+            )
+            .join('');
+
+          const prsHtml =
+            hasPr
+              ? data.linkedPullRequests
+                  .map(
+                    (pr: { number: number; title: string; state?: string; merged: boolean; url: string }) =>
+                      `<div><a href="${escapeHtml(safeHttpsUrl(pr.url))}" target="_blank" rel="noreferrer" style="color:var(--accent);text-decoration:underline;">PR #${escapeHtml(pr.number)}</a> · ${escapeHtml(pr.title)} <span class="pill">${pr.merged ? 'Merged' : pr.state === 'closed' ? 'Closed' : 'Open'}</span></div>`,
+                  )
+                  .join('')
+              : `<span class="field-desc">${isEn ? 'None linked' : '暂无关联 PR'}</span>`;
+          const commentsHtml = (data.comments || [])
+            .map(
+              (c: { body: string; createdAt: string; isMaintainer: boolean; author: { login: string } | null }, idx: number) => `
+              <div class="comment-card ${c.isMaintainer ? 'maintainer' : ''}" data-is-maintainer="${c.isMaintainer ? 'true' : 'false'}">
+                <div class="comment-head">
+                  <span><strong>${escapeHtml(c.author?.login || 'user')}</strong> ${c.isMaintainer ? `<span class="pill">${isEn ? 'Maintainer' : '维护者'}</span>` : ''}</span>
+                  <span style="display:inline-flex;align-items:center;gap:8px;">
+                    <span>${escapeHtml(new Date(c.createdAt).toLocaleString(isEn ? 'en-US' : 'zh-CN'))}</span>
+                    <button type="button" class="btn sm" data-quote-idx="${idx}">${isEn ? 'Quote reply' : '引用回复'}</button>
+                  </span>
+                </div>
+                <div class="md-body">${renderSafeMarkdown(c.body)}</div>
+              </div>
+            `,
+            )
+            .join('');
+
+          const defaultReplyUser = lastLookupUsername || (document.getElementById('lookup-username') as HTMLInputElement).value.trim() || (document.getElementById('input-username') as HTMLInputElement).value.trim();
+
+          lookupResult.classList.remove('is-hidden');
+          lookupResult.innerHTML = `
+            <div class="issue-header">
+              <div class="issue-header-left">
+                <span class="state-badge ${stateClass}">${escapeHtml(stateLabel)}</span>
+                <h3 style="margin:0;">#${escapeHtml(data.number)} ${escapeHtml(data.title)}</h3>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn sm" id="copy-issue-link-btn">${isEn ? 'Copy Link' : '复制分享链接'}</button>
+                <button type="button" class="btn sm" id="refresh-issue-btn">${isEn ? 'Refresh' : '刷新'}</button>
+              </div>
+            </div>
+            <div class="pill-row">${labelsHtml}</div>
+            <div class="issue-progress" aria-label="${isEn ? 'Issue progress' : '处理进度'}">${progressHtml}</div>
+            <div class="meta-grid">
+              <div class="meta-card">
+                <div class="meta-label">${isEn ? 'Created' : '创建时间'}</div>
+                <div class="meta-value">${escapeHtml(new Date(data.createdAt).toLocaleString(isEn ? 'en-US' : 'zh-CN'))}</div>
+              </div>
+              <div class="meta-card">
+                <div class="meta-label">${isEn ? 'Updated' : '更新时间'}</div>
+                <div class="meta-value">${escapeHtml(new Date(data.updatedAt).toLocaleString(isEn ? 'en-US' : 'zh-CN'))}</div>
+              </div>
+              <div class="meta-card">
+                <div class="meta-label">${isEn ? 'Assignees' : '跟进人'}</div>
+                <div class="meta-value">${assigneesList.length > 0 ? assigneesList.join(', ') : (isEn ? 'Unassigned' : '待认领')}</div>
+              </div>
+              <div class="meta-card">
+                <div class="meta-label">${isEn ? 'Milestone / Fix Version' : '里程碑 / 可能修复版本'}</div>
+                <div class="meta-value">${escapeHtml(data.milestone?.title || (isEn ? 'Unassigned' : '暂未关联'))}</div>
+              </div>
+              <div class="meta-card">
+                <div class="meta-label">GitHub</div>
+                <div class="meta-value"><a href="${escapeHtml(safeHttpsUrl(data.url))}" target="_blank" rel="noreferrer" style="color:var(--accent);text-decoration:underline;">${isEn ? 'Open Issue' : '打开原链接'}</a></div>
+              </div>
+            </div>
+            <div class="panel" style="background: var(--bg-toolbar); padding: 16px;">
+              <div class="md-body">${renderSafeMarkdown(data.body)}</div>
+            </div>
+            <div style="margin-top:16px;">
+              <h4 style="margin:0 0 8px;">${isEn ? 'Linked Pull Requests' : '关联 Pull Requests'}</h4>
+              ${prsHtml}
+            </div>
+            <div class="comments-toolbar">
+              <h4 style="margin:0;">${isEn ? 'Comments' : '评论动态'} (${escapeHtml((data.comments || []).length)})</h4>
+              <label class="custom-check-label" style="font-size:0.84rem;">
+                <input type="checkbox" class="custom-check-input" id="filter-maintainer-only" />
+                <span class="custom-check-box" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3.5 8.5 6.5 11.5 12.5 4.5"></polyline>
+                  </svg>
+                </span>
+                <span>${isEn ? 'Maintainers only' : '只看维护者回复'}</span>
+              </label>
+            </div>
+            <div id="comments-list">
+              ${commentsHtml || `<p class="field-desc">${isEn ? 'No comments yet.' : '暂无评论。'}</p>`}
+            </div>
+
+            <form class="reply-box" id="reply-form">
+              <h4 style="margin:0 0 6px;">${isEn ? 'Add a Reply / Additional Info' : '补充说明 / 回复评论'}</h4>
+              <p class="field-desc" style="margin:0 0 12px;">
+                ${isEn
+                  ? 'Replies are posted with your username (rate-limited to 2 replies per minute). Email is stored privately in audit log only.'
+                  : '将以填写的用户名署名发布到该 Issue（每分钟最多 2 条）；邮箱仅私密写入审计日志，不会公开。'}
+              </p>
+              <input type="text" name="website" class="honeypot" tabindex="-1" autocomplete="off" />
+              <div class="form-grid">
+                <div class="field">
+                  <label class="field-label" for="reply-username">${isEn ? 'Display Username' : '回复用户名'}<span class="field-req">*</span></label>
+                  <input id="reply-username" class="input" type="text" minlength="2" maxlength="40" value="${escapeHtml(defaultReplyUser)}" required />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="reply-email">${isEn ? 'Email / QQ Email' : '邮箱 / QQ 邮箱'}<span class="field-req">*</span></label>
+                  <input id="reply-email" class="input" type="email" maxlength="160" value="${escapeHtml((document.getElementById('input-email') as HTMLInputElement).value.trim())}" placeholder="${isEn ? 'e.g. 123456789@qq.com' : '例如：123456789@qq.com'}" required />
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="reply-body">${isEn ? 'Comment' : '回复内容'}<span class="field-req">*</span></label>
+                <textarea id="reply-body" class="textarea" minlength="3" maxlength="8000" required placeholder="${isEn ? 'Add extra details, test results, or follow-up questions…' : '补充更多复现细节、测试结果或回复维护者…'}"></textarea>
+              </div>
+              <div id="reply-turnstile-slot" style="margin-bottom: 14px;"></div>
+              <div id="reply-error" class="notice error is-hidden"></div>
+              <div id="reply-success" class="notice success is-hidden"></div>
+              <button type="submit" class="btn primary" id="reply-submit-btn">${isEn ? 'Post Reply' : '发送回复'}</button>
+            </form>
+          `;
+
+          const replyForm = document.getElementById('reply-form') as HTMLFormElement;
+          const replyBodyEl = document.getElementById('reply-body') as HTMLTextAreaElement;
+          const replyTurnstileSlot = document.getElementById('reply-turnstile-slot');
+          if (!viewTrack.classList.contains('is-hidden') && replyTurnstileSlot) {
+            mountTurnstilePanel(replyTurnstileSlot, true);
+          }
+
+          const copyLinkBtn = document.getElementById('copy-issue-link-btn');
+          copyLinkBtn?.addEventListener('click', async () => {
+            const shareUrl = `${window.location.origin}${window.location.pathname}?issue=${data.number}`;
+            await navigator.clipboard.writeText(shareUrl);
+            copyLinkBtn.textContent = isEn ? 'Copied!' : '已复制！';
+            setTimeout(() => (copyLinkBtn.textContent = isEn ? 'Copy Link' : '复制分享链接'), 1500);
+          });
+
+          document.getElementById('refresh-issue-btn')?.addEventListener('click', () => {
+            void lookupIssue(data.number);
+          });
+
+          const filterCb = document.getElementById('filter-maintainer-only') as HTMLInputElement | null;
+          filterCb?.addEventListener('change', () => {
+            const onlyMaint = filterCb.checked;
+            lookupResult.querySelectorAll<HTMLElement>('.comment-card[data-is-maintainer]').forEach((card) => {
+              card.classList.toggle('is-hidden', onlyMaint && card.dataset.isMaintainer !== 'true');
+            });
+          });
+
+          lookupResult.querySelectorAll<HTMLButtonElement>('[data-quote-idx]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.dataset.quoteIdx);
+              const comment = (data.comments || [])[idx] as { body?: string; author?: { login?: string } | null } | undefined;
+              if (!comment?.body) return;
+              const quoted = comment.body
+                .replace(/\r\n/g, '\n')
+                .trim()
+                .split('\n')
+                .map((line) => (line ? `> ${line}` : '>'))
+                .join('\n');
+              const existing = replyBodyEl.value.trim();
+              replyBodyEl.value = existing ? `${existing}\n\n${quoted}\n\n` : `${quoted}\n\n`;
+              replyBodyEl.focus();
+              replyBodyEl.setSelectionRange(replyBodyEl.value.length, replyBodyEl.value.length);
+              replyForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+          });
+
+          replyForm.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            if (!currentLookupIssueNumber) return;
+            const rErr = document.getElementById('reply-error')!;
+            const rOk = document.getElementById('reply-success')!;
+            const rBtn = document.getElementById('reply-submit-btn') as HTMLButtonElement;
+            rErr.classList.add('is-hidden');
+            rOk.classList.add('is-hidden');
+
+            const rUser = (document.getElementById('reply-username') as HTMLInputElement).value.trim();
+            const rEmail = (document.getElementById('reply-email') as HTMLInputElement).value.trim();
+            const rBody = (document.getElementById('reply-body') as HTMLTextAreaElement).value.trim();
+            const rHp = (replyForm.querySelector('input[name="website"]') as HTMLInputElement).value;
+            const rToken = getTurnstileToken();
+            if (rUser.length < 2 || rBody.length < 3) {
+              rErr.classList.remove('is-hidden');
+              rErr.textContent = isEn ? 'Please enter your username and at least 3 characters.' : '请填写用户名且回复内容至少 3 个字符。';
+              return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rEmail)) {
+              rErr.classList.remove('is-hidden');
+              rErr.textContent = isEn ? 'Please enter a valid email address.' : '请输入有效的邮箱地址（支持 QQ 邮箱）。';
+              return;
+            }
+            if (turnstileSiteKey && !rToken) {
+              rErr.classList.remove('is-hidden');
+              rErr.textContent = isEn ? 'Please complete the human verification above.' : '请先完成上方人机验证后再发送回复。';
+              return;
+            }
+
+            rBtn.disabled = true;
+            rBtn.textContent = isEn ? 'Posting…' : '正在发送…';
+            try {
+              const postRes = await fetch(`${apiBase}/api/issues/${currentLookupIssueNumber}/comments`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  username: rUser,
+                  email: rEmail,
+                  body: rBody,
+                  lang,
+                  turnstileToken: rToken,
+                  website: rHp,
+                }),
+              });
+              const postData = await postRes.json();
+              if (!postRes.ok) throw new Error(postData?.error?.message || `HTTP ${postRes.status}`);
+              lastLookupUsername = rUser;
+              resetTurnstile();
+              rOk.classList.remove('is-hidden');
+              rOk.textContent = isEn ? 'Reply posted! Refreshing…' : '回复已发送！正在刷新评论列表…';
+              setTimeout(() => void lookupIssue(currentLookupIssueNumber!), 500);
+            } catch (err) {
+              rErr.classList.remove('is-hidden');
+              rErr.textContent = (err as Error).message;
+            } finally {
+              rBtn.disabled = false;
+              rBtn.textContent = isEn ? 'Post Reply' : '发送回复';
+            }
+          });
+        } catch (err) {
+          lookupError.classList.remove('is-hidden');
+          lookupError.textContent = (err as Error).message;
+        }
+      }
+
+      lookupForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const num = Number((document.getElementById('lookup-number') as HTMLInputElement).value);
+        if (Number.isInteger(num) && num > 0) void lookupIssue(num);
+      });
+
+      const usernameLookupForm = document.getElementById('username-lookup-form') as HTMLFormElement;
+      const usernameLookupErr = document.getElementById('username-lookup-error')!;
+      const usernameIssuesList = document.getElementById('username-issues-list')!;
+
+      usernameLookupForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        usernameLookupErr.classList.add('is-hidden');
+        usernameIssuesList.classList.add('is-hidden');
+        usernameIssuesList.innerHTML = '';
+
+        const username = (document.getElementById('lookup-username') as HTMLInputElement).value.trim();
+        if (username.length < 2) {
+          usernameLookupErr.classList.remove('is-hidden');
+          usernameLookupErr.textContent = isEn ? 'Username must be at least 2 characters.' : '用户名至少需要 2 个字符。';
+          return;
+        }
+        lastLookupUsername = username;
+
+        try {
+          const res = await fetch(`${apiBase}/api/submissions?username=${encodeURIComponent(username)}`);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+
+          const items = Array.isArray(data.items) ? data.items : [];
+          usernameIssuesList.classList.remove('is-hidden');
+          if (items.length === 0) {
+            usernameIssuesList.innerHTML = `<p class="field-desc">${isEn ? 'No issues found for this username.' : '未找到该用户名提交的 Issue。'}</p>`;
+            return;
+          }
+
+          for (const item of items as Array<{ number: number; title: string; createdAt: string }>) {
+            const row = document.createElement('div');
+            row.className = 'history-row';
+
+            const info = document.createElement('div');
+            const numEl = document.createElement('strong');
+            numEl.textContent = `#${Number(item.number) || ''}`;
+            info.append(numEl, document.createTextNode(` ${String(item.title || '')}`));
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn sm primary';
+            btn.textContent = isEn ? 'View' : '查看';
+            btn.addEventListener('click', () => {
+              (document.getElementById('lookup-number') as HTMLInputElement).value = String(item.number);
+              void lookupIssue(item.number);
+            });
+
+            row.append(info, btn);
+            usernameIssuesList.appendChild(row);
+          }
+        } catch (err) {
+          usernameLookupErr.classList.remove('is-hidden');
+          usernameLookupErr.textContent = (err as Error).message;
+        }
+      });
+
+      // Initialize
+      const params = new URLSearchParams(window.location.search);
+      const qIssue = Number(params.get('issue'));
+      if (Number.isInteger(qIssue) && qIssue > 0) {
+        switchTab('track');
+        (document.getElementById('lookup-number') as HTMLInputElement).value = String(qIssue);
+        void lookupIssue(qIssue);
+      }
+      void loadTemplates();
+    </script>
+  </body>
+</html>

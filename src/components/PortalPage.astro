@@ -1253,10 +1253,37 @@ const t = isEn
         previewBox.classList.toggle('is-hidden');
       });
 
+      function showCopyToast(message: string) {
+        let toast = document.getElementById('erbium-copy-toast');
+        if (!toast) {
+          toast = document.createElement('div');
+          toast.id = 'erbium-copy-toast';
+          toast.setAttribute('role', 'status');
+          toast.setAttribute('aria-atomic', 'true');
+          document.body.appendChild(toast);
+        }
+        toast.querySelector('.is-leaving')?.remove();
+        const previous = toast.firstElementChild;
+        if (previous) {
+          previous.classList.add('is-leaving');
+          window.setTimeout(() => previous.remove(), 300);
+        }
+        const item = document.createElement('div');
+        item.className = 'erbium-copy-message';
+        item.textContent = message;
+        toast.append(item);
+        window.setTimeout(() => item.remove(), 2500);
+      }
+
       copyMdBtn.addEventListener('click', async () => {
-        await navigator.clipboard.writeText(getCurrentMarkdown());
-        copyMdBtn.textContent = isEn ? 'Copied!' : '已复制！';
-        setTimeout(() => (copyMdBtn.textContent = isEn ? 'Copy Markdown' : '复制 Markdown'), 1600);
+        try {
+          await navigator.clipboard.writeText(getCurrentMarkdown());
+          copyMdBtn.classList.add('is-copied');
+          showCopyToast(isEn ? 'Copied' : '已复制');
+          window.setTimeout(() => copyMdBtn.classList.remove('is-copied'), 1500);
+        } catch {
+          showCopyToast(isEn ? 'Copy failed' : '复制失败');
+        }
       });
 
       // Submit issue
@@ -1572,9 +1599,14 @@ const t = isEn
           const copyLinkBtn = document.getElementById('copy-issue-link-btn');
           copyLinkBtn?.addEventListener('click', async () => {
             const shareUrl = `${window.location.origin}${window.location.pathname}?issue=${data.number}`;
-            await navigator.clipboard.writeText(shareUrl);
-            copyLinkBtn.textContent = isEn ? 'Copied!' : '已复制！';
-            setTimeout(() => (copyLinkBtn.textContent = isEn ? 'Copy Link' : '复制分享链接'), 1500);
+            try {
+              await navigator.clipboard.writeText(shareUrl);
+              copyLinkBtn.classList.add('is-copied');
+              showCopyToast(isEn ? 'Copied' : '已复制');
+              window.setTimeout(() => copyLinkBtn.classList.remove('is-copied'), 1500);
+            } catch {
+              showCopyToast(isEn ? 'Copy failed' : '复制失败');
+            }
           });
 
           document.getElementById('refresh-issue-btn')?.addEventListener('click', () => {

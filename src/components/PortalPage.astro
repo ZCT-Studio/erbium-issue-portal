@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { getCommitHash, getBuildTimeIso, formatLocalizedDateTime } from '../lib/buildInfo';
+import MirrorHelper from './MirrorHelper.astro';
 
 interface Props {
   lang: 'zh' | 'en';
@@ -165,7 +166,7 @@ const t = isEn
     <header class="site-header">
       <div class="header-inner">
         <div class="brand-wrap" translate="no">
-          <a href={homeUrl} class="brand">
+          <a href={homeUrl} data-domain-href={isEn ? 'https://${domain}/en-us/' : 'https://${domain}/zh-cn/'} class="brand">
             <img class="brand-icon" src={`${base}/proprietary/erbium_embed.svg`} alt="Erbium" width="26" height="26" />
             <span>Erbium</span>
           </a>
@@ -176,7 +177,7 @@ const t = isEn
             class="brand-issue-link"
             title={isEn ? 'Open ZCT-Studio/erbium Issues on GitHub' : '前往 GitHub 查看 Erbium Issues'}
           >
-            Issue
+            Issues
           </a>
           <a
             href={`https://github.com/ZCT-Studio/erbium-issue-portal/commit/${commitHash}`}
@@ -195,7 +196,7 @@ const t = isEn
         </nav>
 
         <div class="header-controls">
-          <a href={wikiUrl} class="icon-link" aria-label={t.navWiki} title={t.navWiki}>
+          <a href={wikiUrl} data-domain-href={isEn ? 'https://wiki.${domain}/en-us/' : 'https://wiki.${domain}/zh-cn/'} class="icon-link" aria-label={t.navWiki} title={t.navWiki}>
             <svg
               width="17"
               height="17"
@@ -1779,5 +1780,6 @@ const t = isEn
       }
       void loadTemplates();
     </script>
+    <MirrorHelper />
   </body>
 </html>

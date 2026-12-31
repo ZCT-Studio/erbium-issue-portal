@@ -491,7 +491,8 @@ const t = isEn
         </div>
         <div class="footer-right">
           <div class="footer-build">
-            {isEn ? 'Built' : '构建于'} <time datetime={buildTimeIso}>{buildTimeText}</time>
+            {isEn ? 'Built on ' : '构建于 '}
+            <time datetime={buildTimeIso} data-local-time={buildTimeIso} data-locale={isEn ? 'en' : 'zh-CN'}>{buildTimeText}</time>
           </div>
           <div>
             {t.poweredByPrefix}<a href="https://astro.build" target="_blank" rel="noreferrer">Astro</a>{t.poweredBySuffix}
@@ -1768,6 +1769,22 @@ const t = isEn
           usernameLookupErr.classList.remove('is-hidden');
           usernameLookupErr.textContent = (err as Error).message;
         }
+      });
+
+      // Localize build timestamp to visitor's timezone (GitHub Actions builds in UTC)
+      document.querySelectorAll<HTMLTimeElement>('time[data-local-time]').forEach((el) => {
+        const iso = el.dataset.localTime;
+        const locale = el.dataset.locale || 'zh-CN';
+        if (!iso) return;
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return;
+        el.textContent = new Intl.DateTimeFormat(locale, {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(d);
       });
 
       // Initialize
